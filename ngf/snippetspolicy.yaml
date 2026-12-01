@@ -1,0 +1,20 @@
+# Internal proxy on Gateway/gateway forwarding /opa-authz subrequests to OPA.
+apiVersion: gateway.nginx.org/v1alpha1
+kind: SnippetsPolicy
+metadata:
+  name: opa-authz
+  namespace: nginx-gateway
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: gateway
+  snippets:
+    - context: http.server
+      value: |
+        location = /opa-authz {
+            internal;
+            proxy_pass http://opa.opa.svc.cluster.local:8181/v1/data/transfers;
+            proxy_set_header Content-Type application/json;
+            proxy_pass_request_body on;
+        }

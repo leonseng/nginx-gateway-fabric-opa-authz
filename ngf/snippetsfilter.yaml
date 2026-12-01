@@ -1,0 +1,12 @@
+# Attach opa-authz.js to the route in NGINX's access phase.
+apiVersion: gateway.nginx.org/v1alpha1
+kind: SnippetsFilter
+metadata:
+  name: opa-transfers
+  namespace: backend
+spec:
+  snippets:
+    - context: http.server.location
+      value: |
+        js_import authz from /etc/nginx/njs/opa-authz.js;
+        js_access authz.authorize;
