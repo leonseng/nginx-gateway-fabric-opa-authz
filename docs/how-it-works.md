@@ -16,9 +16,6 @@ You can also pair them: let `AuthenticationFilter` verify tokens and extract cla
 
 [`scripts/deploy-ngf.sh`](../scripts/deploy-ngf.sh) mounts [`ngf/njs/opa-authz.js`](../ngf/njs/opa-authz.js) into the NGINX Gateway Fabric data-plane pod via a ConfigMap (`njs-modules`), and [`ngf/snippetsfilter.yaml`](../ngf/snippetsfilter.yaml) attaches it to `HTTPRoute/transfers-api` via `js_access`.
 
-> **Why `js_access` instead of `auth_request`?**
-> `auth_request` runs before NGINX reads the client request body, so there is no JSON payload to send to OPA for rules like `body.amount` or `body.department`. `js_access` reads and caches the body before proxying upstream, and lets the gateway return `401`/`403` JSON responses directly.
-
 On each request to `/api/transfers`, `opa-authz.js` runs before proxying upstream:
 
 1. Decodes the Bearer JWT from the `Authorization` header, returning `401` if it is missing, malformed, or expired.
