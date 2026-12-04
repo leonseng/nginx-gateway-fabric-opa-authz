@@ -16,5 +16,4 @@ spec:
             internal;
             proxy_pass http://opa.opa.svc.cluster.local:8181/v1/data/transfers;
             proxy_set_header Content-Type application/json;
-            proxy_pass_request_body on;
         }
