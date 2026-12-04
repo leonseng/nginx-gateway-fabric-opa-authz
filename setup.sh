@@ -17,4 +17,5 @@ fi
 
 echo ""
 echo "Done. Gateway listening on http://localhost:${NGF_PORT:-8080}/api/transfers"
+echo "OPA API listening on http://localhost:${OPA_PORT:-8181}/v1/data/transfers"
 echo "Run ./test.sh to verify."

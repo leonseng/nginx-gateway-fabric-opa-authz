@@ -74,3 +74,28 @@ OPA responds (`200 OK`):
 ```
 
 Because `allow` is `false` and `deny` is non-empty, `opa-authz.js` returns `HTTP 403` with `{"error":"forbidden","reasons":[...]}` and never forwards the request to the backend.
+
+### Querying OPA directly
+
+In this local `k3d` setup, OPA is also exposed on `http://localhost:8181` (`OPA_PORT`) so you can query the policy API directly without going through NGINX Gateway Fabric (in production, keep the OPA Service as `ClusterIP`):
+
+```bash
+curl -s http://localhost:8181/v1/data/transfers \
+  -H "Content-Type: application/json" \
+  -d '{
+    "input": {
+      "method": "POST",
+      "path": "/api/transfers",
+      "token": {
+        "sub": "carol",
+        "role": "analyst",
+        "department": "engineering"
+      },
+      "body": {
+        "to_account": "vendor-acme",
+        "amount": 5000,
+        "department": "engineering"
+      }
+    }
+  }' | jq
+```

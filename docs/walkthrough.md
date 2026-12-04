@@ -44,7 +44,11 @@ curl -s -w "%{stderr}HTTP %{http_code}\n" \
   -X POST \
   -H "Authorization: Bearer $ANALYST_JWT" \
   -H "Content-Type: application/json" \
-  -d '{"to_account":"vendor-acme","amount":500,"department":"engineering"}' \
+  -d '{
+    "to_account": "vendor-acme",
+    "amount": 500,
+    "department": "engineering"
+  }' \
   http://localhost:8080/api/transfers | jq
 ```
 
@@ -70,7 +74,11 @@ curl -s -w "%{stderr}HTTP %{http_code}\n" \
   -X POST \
   -H "Authorization: Bearer $ANALYST_JWT" \
   -H "Content-Type: application/json" \
-  -d '{"to_account":"vendor-acme","amount":5000,"department":"engineering"}' \
+  -d '{
+    "to_account": "vendor-acme",
+    "amount": 5000,
+    "department": "engineering"
+  }' \
   http://localhost:8080/api/transfers | jq
 ```
 
@@ -94,7 +102,11 @@ curl -s -w "%{stderr}HTTP %{http_code}\n" \
   -X POST \
   -H "Authorization: Bearer $ANALYST_JWT" \
   -H "Content-Type: application/json" \
-  -d '{"to_account":"vendor-acme","amount":500,"department":"finance"}' \
+  -d '{
+    "to_account": "vendor-acme",
+    "amount": 500,
+    "department": "finance"
+  }' \
   http://localhost:8080/api/transfers | jq
 ```
 
@@ -118,7 +130,11 @@ curl -s -w "%{stderr}HTTP %{http_code}\n" \
   -X POST \
   -H "Authorization: Bearer $MANAGER_JWT" \
   -H "Content-Type: application/json" \
-  -d '{"to_account":"vendor-acme","amount":5000,"department":"engineering"}' \
+  -d '{
+    "to_account": "vendor-acme",
+    "amount": 5000,
+    "department": "engineering"
+  }' \
   http://localhost:8080/api/transfers | jq
 ```
 

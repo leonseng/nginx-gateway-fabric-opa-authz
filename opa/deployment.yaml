@@ -50,7 +50,8 @@ metadata:
   labels:
     app: opa
 spec:
-  type: ClusterIP
+  # LoadBalancer exposes OPA on localhost:8181 in k3d for local testing; use ClusterIP in production.
+  type: LoadBalancer
   ports:
     - port: 8181
       targetPort: 8181
