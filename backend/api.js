@@ -1,17 +1,6 @@
 /*
- * Mock REST API in NJS serving /api/transfers (GET, POST).
+ * Mock REST API in NJS serving POST /api/transfers.
  */
-
-var TRANSFERS = [
-    {
-        transfer_id: 'tx-1000',
-        to_account: 'vendor-cloud-01',
-        amount: 750,
-        currency: 'USD',
-        department: 'engineering',
-        status: 'completed',
-    },
-];
 
 function sendJson(r, status, payload) {
     r.headersOut['Content-Type'] = 'application/json';
@@ -19,35 +8,28 @@ function sendJson(r, status, payload) {
 }
 
 async function handleTransfers(r) {
-    if (r.method === 'GET') {
-        sendJson(r, 200, { transfers: TRANSFERS });
+    if (r.method !== 'POST') {
+        sendJson(r, 405, { error: 'method_not_allowed', method: r.method });
         return;
     }
 
-    if (r.method === 'POST') {
-        var body = {};
-        try {
-            var raw = await r.readRequestText();
-            if (raw && raw.trim()) {
-                body = JSON.parse(raw);
-            }
-        } catch (e) {
-            sendJson(r, 400, { error: 'invalid_json', message: e.message });
-            return;
+    var body = {};
+    try {
+        var raw = await r.readRequestText();
+        if (raw && raw.trim()) {
+            body = JSON.parse(raw);
         }
-
-        sendJson(r, 201, {
-            transfer_id: 'tx-1001',
-            status: 'approved',
-            to_account: body.to_account || 'acct-default',
-            amount: body.amount,
-            currency: body.currency || 'USD',
-            department: body.department || '',
-        });
+    } catch (e) {
+        sendJson(r, 400, { error: 'invalid_json', message: e.message });
         return;
     }
 
-    sendJson(r, 405, { error: 'method_not_allowed', method: r.method });
+    sendJson(r, 201, {
+        transfer_id: 'tx-1001',
+        status: 'approved',
+        amount: body.amount,
+        currency: body.currency || 'USD',
+    });
 }
 
 function handleInfo(r) {

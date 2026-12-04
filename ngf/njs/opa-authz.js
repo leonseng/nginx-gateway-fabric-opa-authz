@@ -68,7 +68,6 @@ async function authorize(r) {
             token: {
                 sub: claims.sub || '',
                 role: claims.role || '',
-                department: claims.department || '',
             },
         },
     };

@@ -9,13 +9,13 @@ MANAGER_JWT=$(cat .tmp/tokens/manager.jwt)
 
 These tokens are minted by [`scripts/mint-tokens.sh`](../scripts/mint-tokens.sh) with the following payloads (`iat` and `exp` omitted; run `jwt decode $ANALYST_JWT` with [jwt-cli](https://github.com/mike-engel/jwt-cli) to inspect the full token):
 
-- `analyst.jwt` (`engineering`, `$1,000` transfer limit):
+- `analyst.jwt` (`$1,000` transfer limit):
   ```json
-  { "sub": "carol", "role": "analyst", "department": "engineering", "aud": "transfers-api" }
+  { "sub": "carol", "role": "analyst", "aud": "transfers-api" }
   ```
-- `manager.jwt` (`engineering`, `$50,000` transfer limit):
+- `manager.jwt` (`$50,000` transfer limit):
   ```json
-  { "sub": "dave", "role": "manager", "department": "engineering", "aud": "transfers-api" }
+  { "sub": "dave", "role": "manager", "aud": "transfers-api" }
   ```
 
 ## 1. Missing token (401)
@@ -24,6 +24,11 @@ Without a Bearer token, `opa-authz.js` rejects the request at NGINX Gateway Fabr
 
 ```bash
 curl -s -w "%{stderr}HTTP %{http_code}\n" \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 500
+  }' \
   http://localhost:8080/api/transfers | jq
 ```
 
@@ -35,9 +40,9 @@ Expected: `HTTP 401` with `WWW-Authenticate: Bearer` (pass `-i` without `| jq` t
 }
 ```
 
-## 2. Analyst submits $500 transfer for engineering (201)
+## 2. Analyst submits $500 transfer (201)
 
-`analyst.jwt` has `department: "engineering"` and a `$1,000` limit, so this request passes and the JSON body is forwarded to the backend:
+`analyst.jwt` has a `$1,000` limit, so this request passes and the JSON body is forwarded to the backend:
 
 ```bash
 curl -s -w "%{stderr}HTTP %{http_code}\n" \
@@ -45,9 +50,7 @@ curl -s -w "%{stderr}HTTP %{http_code}\n" \
   -H "Authorization: Bearer $ANALYST_JWT" \
   -H "Content-Type: application/json" \
   -d '{
-    "to_account": "vendor-acme",
-    "amount": 500,
-    "department": "engineering"
+    "amount": 500
   }' \
   http://localhost:8080/api/transfers | jq
 ```
@@ -58,10 +61,8 @@ Expected: `HTTP 201`:
 {
   "transfer_id": "tx-1001",
   "status": "approved",
-  "to_account": "vendor-acme",
   "amount": 500,
-  "currency": "USD",
-  "department": "engineering"
+  "currency": "USD"
 }
 ```
 
@@ -75,9 +76,7 @@ curl -s -w "%{stderr}HTTP %{http_code}\n" \
   -H "Authorization: Bearer $ANALYST_JWT" \
   -H "Content-Type: application/json" \
   -d '{
-    "to_account": "vendor-acme",
-    "amount": 5000,
-    "department": "engineering"
+    "amount": 5000
   }' \
   http://localhost:8080/api/transfers | jq
 ```
@@ -93,37 +92,9 @@ Expected: `HTTP 403`:
 }
 ```
 
-## 4. Analyst submits $500 transfer for finance (403)
+## 4. Manager submits $5,000 transfer (201)
 
-Amount is under `$1,000`, but `body.department` (`"finance"`) does not match `token.department` (`"engineering"`):
-
-```bash
-curl -s -w "%{stderr}HTTP %{http_code}\n" \
-  -X POST \
-  -H "Authorization: Bearer $ANALYST_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "to_account": "vendor-acme",
-    "amount": 500,
-    "department": "finance"
-  }' \
-  http://localhost:8080/api/transfers | jq
-```
-
-Expected: `HTTP 403`:
-
-```json
-{
-  "error": "forbidden",
-  "reasons": [
-    "department mismatch: 'engineering' cannot transfer for 'finance'"
-  ]
-}
-```
-
-## 5. Manager submits $5,000 transfer for engineering (201)
-
-`manager.jwt` (`role: "manager"`, `department: "engineering"`) has a `$50,000` limit:
+`manager.jwt` (`role: "manager"`) has a `$50,000` limit:
 
 ```bash
 curl -s -w "%{stderr}HTTP %{http_code}\n" \
@@ -131,9 +102,7 @@ curl -s -w "%{stderr}HTTP %{http_code}\n" \
   -H "Authorization: Bearer $MANAGER_JWT" \
   -H "Content-Type: application/json" \
   -d '{
-    "to_account": "vendor-acme",
-    "amount": 5000,
-    "department": "engineering"
+    "amount": 5000
   }' \
   http://localhost:8080/api/transfers | jq
 ```

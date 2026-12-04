@@ -12,8 +12,7 @@ SIGNING_KEY="demo-signing-key-change-me-in-production"
 mint_jwt() {
     local sub="$1"
     local role="$2"
-    local department="$3"
-    local aud="$4"
+    local aud="$3"
     local exp
     exp=$(date -v+1H +%s 2>/dev/null || date -d "+1 hour" +%s)
     local iat
@@ -23,8 +22,8 @@ mint_jwt() {
     header=$(echo -n '{"alg":"HS256","typ":"JWT"}' | base64 | tr -d '\n=' | tr '+/' '-_')
 
     local payload
-    payload=$(printf '{"sub":"%s","role":"%s","department":"%s","aud":"%s","iat":%d,"exp":%d}' \
-        "${sub}" "${role}" "${department}" "${aud}" "${iat}" "${exp}" | base64 | tr -d '\n=' | tr '+/' '-_')
+    payload=$(printf '{"sub":"%s","role":"%s","aud":"%s","iat":%d,"exp":%d}' \
+        "${sub}" "${role}" "${aud}" "${iat}" "${exp}" | base64 | tr -d '\n=' | tr '+/' '-_')
 
     local signature
     signature=$(echo -n "${header}.${payload}" | \
@@ -36,11 +35,11 @@ mint_jwt() {
 
 echo "Generating test JWTs in ${TOKENS_DIR}/"
 
-mint_jwt "carol" "analyst" "engineering" "transfers-api" > "${TOKENS_DIR}/analyst.jwt"
-echo "  analyst.jwt (sub=carol, role=analyst, department=engineering)"
+mint_jwt "carol" "analyst" "transfers-api" > "${TOKENS_DIR}/analyst.jwt"
+echo "  analyst.jwt (sub=carol, role=analyst)"
 
-mint_jwt "dave" "manager" "engineering" "transfers-api" > "${TOKENS_DIR}/manager.jwt"
-echo "  manager.jwt (sub=dave, role=manager, department=engineering)"
+mint_jwt "dave" "manager" "transfers-api" > "${TOKENS_DIR}/manager.jwt"
+echo "  manager.jwt (sub=dave, role=manager)"
 
 echo ""
 echo "Decode with: jwt decode \$(cat .tmp/tokens/analyst.jwt)"

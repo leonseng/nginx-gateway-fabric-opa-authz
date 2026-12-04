@@ -88,42 +88,34 @@ echo "Testing ${URL}"
 echo ""
 
 run_test \
-    "1/5 No Authorization header" \
-    "GET" "" "" \
+    "1/4 No Authorization header" \
+    "POST" "" '{"amount":500}' \
     "401" \
     '.error == "unauthorized"' \
     "www-authenticate: Bearer" \
     "rejected unauthenticated request at gateway"
 
 run_test \
-    "2/5 analyst POST \$500 (engineering)" \
-    "POST" "${ANALYST_JWT}" '{"to_account":"vendor-acme","amount":500,"department":"engineering"}' \
+    "2/4 analyst POST \$500" \
+    "POST" "${ANALYST_JWT}" '{"amount":500}' \
     "201" \
-    '.status == "approved" and .amount == 500 and .department == "engineering"' \
+    '.status == "approved" and .amount == 500' \
     "" \
     "allowed within analyst \$1,000 limit"
 
 run_test \
-    "3/5 analyst POST \$5000 (engineering)" \
-    "POST" "${ANALYST_JWT}" '{"to_account":"vendor-acme","amount":5000,"department":"engineering"}' \
+    "3/4 analyst POST \$5000" \
+    "POST" "${ANALYST_JWT}" '{"amount":5000}' \
     "403" \
     '.error == "forbidden" and (.reasons | any(contains("exceeds approval limit")))' \
     "" \
     "denied amount over analyst \$1,000 limit"
 
 run_test \
-    "4/5 analyst POST \$500 (finance)" \
-    "POST" "${ANALYST_JWT}" '{"to_account":"vendor-acme","amount":500,"department":"finance"}' \
-    "403" \
-    '.error == "forbidden" and (.reasons | any(contains("department mismatch")))' \
-    "" \
-    "denied cross-department transfer"
-
-run_test \
-    "5/5 manager POST \$5000 (engineering)" \
-    "POST" "${MANAGER_JWT}" '{"to_account":"vendor-acme","amount":5000,"department":"engineering"}' \
+    "4/4 manager POST \$5000" \
+    "POST" "${MANAGER_JWT}" '{"amount":5000}' \
     "201" \
-    '.status == "approved" and .amount == 5000 and .department == "engineering"' \
+    '.status == "approved" and .amount == 5000' \
     "" \
     "allowed within manager \$50,000 limit"
 

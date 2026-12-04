@@ -6,7 +6,7 @@ If you only need JWT signature verification (JWKS/OIDC) and static claim checks 
 
 Use OPA when rules go beyond static claim matching, e.g.:
 - comparing headers or path segments against JWT claims (such as `X-Tenant-ID == token.tenant_id`)
-- inspecting JSON request bodies (`body.amount`, `body.department`)
+- inspecting JSON request bodies (`body.amount`)
 - checking external data bundles (entitlements, allowlists, time windows)
 - managing shared, unit-tested policies outside Kubernetes route YAML
 
@@ -25,10 +25,7 @@ On each request to `/api/transfers`, `opa-authz.js` runs before proxying upstrea
 
 ## OPA Policy ([`opa/policy.rego`](../opa/policy.rego))
 
-See [`opa/policy.rego`](../opa/policy.rego) for the full policy. It uses OPA's `deny contains` pattern: requests default to denied (`default allow := false`), `GET` is allowed for any authenticated caller, and `POST` is allowed only when the JSON body has valid fields and no `deny` rules match:
-
-- A `deny` rule rejects `POST` requests where `input.body.department` does not match `input.token.department`.
-- `role_limits` caps `analyst` at `$1,000` and `manager` at `$50,000` based on `input.token.role` (unknown roles default to `0`), collecting any violations in `result.deny`.
+See [`opa/policy.rego`](../opa/policy.rego) for the full policy. It uses OPA's `deny contains` pattern: requests default to denied (`default allow := false`), and `POST` is allowed only when `input.body.amount` is a positive number and stays within `role_limits[input.token.role]` (`analyst`: `$1,000`, `manager`: `$50,000`, unknown roles default to `0`). Violations are returned in `result.deny`.
 
 ## Sample NGINX Gateway Fabric / OPA Payloads
 
@@ -41,13 +38,10 @@ For [Walkthrough Step 3](walkthrough.md#3-analyst-submits-5000-transfer-403) (`a
     "path": "/api/transfers",
     "token": {
       "sub": "carol",
-      "role": "analyst",
-      "department": "engineering"
+      "role": "analyst"
     },
     "body": {
-      "to_account": "vendor-acme",
-      "amount": 5000,
-      "department": "engineering"
+      "amount": 5000
     }
   }
 }
@@ -85,13 +79,10 @@ curl -s http://localhost:8181/v1/data/transfers \
       "path": "/api/transfers",
       "token": {
         "sub": "carol",
-        "role": "analyst",
-        "department": "engineering"
+        "role": "analyst"
       },
       "body": {
-        "to_account": "vendor-acme",
-        "amount": 5000,
-        "department": "engineering"
+        "amount": 5000
       }
     }
   }' | jq
