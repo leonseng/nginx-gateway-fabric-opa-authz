@@ -10,12 +10,11 @@ if [ -f "${ENV_FILE}" ]; then
 fi
 
 TOKENS_DIR="${ROOT_DIR}/.tmp/tokens"
-if [ ! -f "${TOKENS_DIR}/readonly.jwt" ] || [ ! -f "${TOKENS_DIR}/analyst.jwt" ] || [ ! -f "${TOKENS_DIR}/manager.jwt" ]; then
+if [ ! -f "${TOKENS_DIR}/analyst.jwt" ] || [ ! -f "${TOKENS_DIR}/manager.jwt" ]; then
     echo "ERROR: Test tokens not found in ${TOKENS_DIR}/. Run './setup.sh' (or './scripts/mint-tokens.sh') first."
     exit 1
 fi
 
-READONLY_JWT=$(cat "${TOKENS_DIR}/readonly.jwt")
 ANALYST_JWT=$(cat "${TOKENS_DIR}/analyst.jwt")
 MANAGER_JWT=$(cat "${TOKENS_DIR}/manager.jwt")
 
@@ -89,7 +88,7 @@ echo "Testing ${URL}"
 echo ""
 
 run_test \
-    "1/7 No Authorization header" \
+    "1/5 No Authorization header" \
     "GET" "" "" \
     "401" \
     '.error == "unauthorized"' \
@@ -97,23 +96,7 @@ run_test \
     "rejected unauthenticated request at gateway"
 
 run_test \
-    "2/7 readonly GET /api/transfers" \
-    "GET" "${READONLY_JWT}" "" \
-    "200" \
-    '(.transfers | length) > 0' \
-    "" \
-    "allowed GET with transfers:read scope"
-
-run_test \
-    "3/7 readonly POST /api/transfers" \
-    "POST" "${READONLY_JWT}" '{"to_account":"vendor-acme","amount":100,"department":"engineering"}' \
-    "403" \
-    '.error == "insufficient_scope"' \
-    'www-authenticate: Bearer error="insufficient_scope", scope="transfers:write"' \
-    "denied POST missing transfers:write scope"
-
-run_test \
-    "4/7 analyst POST \$500 (engineering)" \
+    "2/5 analyst POST \$500 (engineering)" \
     "POST" "${ANALYST_JWT}" '{"to_account":"vendor-acme","amount":500,"department":"engineering"}' \
     "201" \
     '.status == "approved" and .amount == 500 and .department == "engineering"' \
@@ -121,7 +104,7 @@ run_test \
     "allowed within analyst \$1,000 limit"
 
 run_test \
-    "5/7 analyst POST \$5000 (engineering)" \
+    "3/5 analyst POST \$5000 (engineering)" \
     "POST" "${ANALYST_JWT}" '{"to_account":"vendor-acme","amount":5000,"department":"engineering"}' \
     "403" \
     '.error == "forbidden" and (.reasons | any(contains("exceeds approval limit")))' \
@@ -129,7 +112,7 @@ run_test \
     "denied amount over analyst \$1,000 limit"
 
 run_test \
-    "6/7 analyst POST \$500 (finance)" \
+    "4/5 analyst POST \$500 (finance)" \
     "POST" "${ANALYST_JWT}" '{"to_account":"vendor-acme","amount":500,"department":"finance"}' \
     "403" \
     '.error == "forbidden" and (.reasons | any(contains("department mismatch")))' \
@@ -137,7 +120,7 @@ run_test \
     "denied cross-department transfer"
 
 run_test \
-    "7/7 manager POST \$5000 (engineering)" \
+    "5/5 manager POST \$5000 (engineering)" \
     "POST" "${MANAGER_JWT}" '{"to_account":"vendor-acme","amount":5000,"department":"engineering"}' \
     "201" \
     '.status == "approved" and .amount == 5000 and .department == "engineering"' \

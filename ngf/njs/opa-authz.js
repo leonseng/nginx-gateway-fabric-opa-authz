@@ -61,24 +61,18 @@ async function authorize(r) {
         }
     }
 
-    var scopes = (claims.scope || '').split(' ').filter(Boolean);
-    var roles = Array.isArray(claims.roles)
-        ? claims.roles
-        : (claims.role ? [claims.role] : []);
-
     var opaInput = {
         input: {
             method: r.method,
             path: r.uri,
-            sub: claims.sub || '',
-            roles: roles,
-            scopes: scopes,
+            token: {
+                sub: claims.sub || '',
+                role: claims.role || '',
+                department: claims.department || '',
+            },
         },
     };
 
-    if (claims.department) {
-        opaInput.input.department = claims.department;
-    }
     if (parsedBody !== null) {
         opaInput.input.body = parsedBody;
     }
@@ -106,26 +100,16 @@ async function authorize(r) {
         var reasons = Array.isArray(result.deny) ? result.deny : [];
 
         r.warn('OPA denied: sub=' + (claims.sub || 'none')
-            + ' roles=' + (roles.join(',') || 'none')
+            + ' role=' + (claims.role || 'none')
             + ' method=' + r.method
             + ' path=' + r.uri
-            + (result.missing_scope ? ' missing_scope=' + result.missing_scope : '')
             + (reasons.length > 0 ? ' reasons=' + reasons.join('; ') : ''));
 
-        if (result.missing_scope) {
-            sendGatewayError(
-                r,
-                403,
-                { error: 'insufficient_scope' },
-                'Bearer error="insufficient_scope", scope="' + result.missing_scope + '"'
-            );
-        } else {
-            var errPayload = { error: 'forbidden' };
-            if (reasons.length > 0) {
-                errPayload.reasons = reasons;
-            }
-            sendGatewayError(r, 403, errPayload);
+        var errPayload = { error: 'forbidden' };
+        if (reasons.length > 0) {
+            errPayload.reasons = reasons;
         }
+        sendGatewayError(r, 403, errPayload);
         return;
     } catch (e) {
         r.error('OPA call failed: ' + e.message);
