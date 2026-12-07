@@ -4,19 +4,7 @@ Example of external authorization with open-source NGINX Gateway Fabric and Open
 
 ## Architecture
 
-```text
-                       +-------------------------------------------+
-                       |                 OPA (PDP)                 |
-                       |  POST /v1/data/transfers                  |
-                       |  - body.amount <= role_limits[token.role] |
-                       +---------------------^---------------------+
-                                             | /opa-authz (internal)
-+--------------+  HTTP :8080  +--------------+-----------+  HTTP   +------------------+
-|  API Client  | -----------> |  NGINX Gateway Fabric    | ------> |  Mock REST API   |
-| (JWT + JSON) |              |  - SnippetsPolicy        |         |  (nginx + NJS)   |
-+--------------+              |  - SnippetsFilter (NJS)  |         |  /api/transfers  |
-                              +--------------------------+         +------------------+
-```
+![](./docs/img/architecture.excalidraw.png)
 
 The demo runs three components in `k3d`:
 
